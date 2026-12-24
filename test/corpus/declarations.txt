@@ -969,3 +969,38 @@ function Extract(raw: string) -> Invoice {
           (interpolation
             (expression_statement
               (identifier))))))))
+
+==================
+unterminated block comment
+:error
+==================
+
+class A {}
+/* never closed
+
+---
+
+
+
+==================
+names start at the name, not at the whitespace before it
+:cst
+==================
+
+class Resume {
+  name string
+}
+
+---
+
+1:0  - 4:0    source_file
+1:0  - 3:1      class_declaration
+1:0  - 1:5        "class"
+1:6  - 1:12       name: identifier `Resume`
+1:13 - 3:1        body: class_body
+1:13 - 1:14         "{"
+2:2  - 2:13         field_declaration
+2:2  - 2:6            name: identifier `name`
+2:7  - 2:13           type: type_path
+2:7  - 2:13             identifier `string`
+3:0  - 3:1          "}"
