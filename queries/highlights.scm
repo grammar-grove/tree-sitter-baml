@@ -9,6 +9,7 @@
 
 (identifier) @variable
 (property_identifier) @property
+(shebang) @keyword.directive
 (tuple_index) @property
 
 ; ---------------------------------------------------------------------------
@@ -74,6 +75,8 @@
   "upcast"
   "with"
   "dynamic"
+  "rust"
+  "builtin"
 ] @keyword
 
 [
@@ -90,6 +93,7 @@
   "match"
   "catch"
   "catch_all"
+  "catch_all_panics"
   "spawn"
   "await"
   "defer"

@@ -167,13 +167,19 @@ module.exports = grammar({
     [$.let_declaration, $.const_identifier],
     [$.while_statement, $.const_identifier],
     [$.if_expression, $.const_identifier],
-    [$._for_in_header, $.template_for_open],
     // `spawn { .. }`: a block is an expression, so it could read as the
     // task's name with the body still to come. The body is required, so
     // the name-first parse only completes when a second block follows;
     // the negative dynamic precedence on the name settles that tie the
     // way the real parser's condition position does.
     [$._expression, $.spawn_expression],
+    [$._is_pattern_atom, $.is_chain_pattern],
+    [$.prompt_field, $.contextual_identifier],
+    [$.client_field, $._expression],
+    [$.config_value_path, $._expression, $.constructor_expression],
+    [$.client_field, $.contextual_identifier],
+    [$.with_clause],
+    [$._type, $._expression],
   ],
 
   rules: {
@@ -181,7 +187,9 @@ module.exports = grammar({
     // Top level
     // ==========================================================================
 
-    source_file: ($) => repeat($._declaration),
+    source_file: ($) => seq(optional($.shebang), repeat($._declaration)),
+
+    shebang: (_) => token(seq("#!", /[^\n]*/)),
 
     _declaration: ($) =>
       choice(
@@ -207,6 +215,7 @@ module.exports = grammar({
 
     class_declaration: ($) =>
       seq(
+        optional(seq("rust", optional(field("rust_crate", $.string)))),
         "class",
         field("name", $.identifier),
         optional(field("type_parameters", $.generic_parameters)),
@@ -327,6 +336,7 @@ module.exports = grammar({
     function_declaration: ($) =>
       prec.right(
         seq(
+          optional(choice(seq("rust", optional(field("rust_crate", $.string))), "builtin")),
           "function",
           field("name", $.identifier),
           optional(field("type_parameters", $.generic_parameters)),
@@ -350,19 +360,30 @@ module.exports = grammar({
 
     // A function body is either an LLM body (client/prompt fields) or an
     // expression body (statements). Both can also mix with header comments.
-    function_body: ($) => seq("{", repeat(choice($.client_field, $.prompt_field, $._statement)), "}"),
+    function_body: ($) => seq("{", repeat(choice($.client_field, $.tools_field, $.prompt_field, $._statement)), "}"),
 
     // `client GPT4` | `client: Brain,` | `client "openai/gpt-4o"`
     // | `client openai/gpt-4o-mini`
+    // The value may also be any expression (`client: openai.Client.new()`).
     client_field: ($) =>
-      seq("client", optional(":"), field("value", choice($.string, $.config_value_path)), optional(",")),
+      prec.right(
+        seq(
+          "client",
+          optional(":"),
+          field("value", choice($.string, $.config_value_path, prec.dynamic(-1, $._expression))),
+          optional(","),
+        ),
+      ),
+
+    tools_field: ($) =>
+      prec.right(seq(alias("tools", $.property_identifier), ":", field("value", $._expression), optional(","))),
 
     // `prompt: \`...\`` | legacy `prompt #"..."#` / `prompt: #"..."#,`
     prompt_field: ($) =>
       seq(
         alias("prompt", $.property_identifier),
         optional(":"),
-        field("value", choice($.backtick_string, $.raw_string)),
+        field("value", choice($.backtick_string, $.raw_string, $.string)),
         optional(","),
       ),
 
@@ -430,19 +451,25 @@ module.exports = grammar({
     // test / testset / type_builder
     // ==========================================================================
 
-    test_declaration: ($) => seq("test", optional(field("name", $._test_name)), field("body", $.test_body)),
+    test_declaration: ($) =>
+      seq("test", optional(field("name", $._test_name)), optional($.with_clause), field("body", $.test_body)),
 
     // Test/testset names: `"literal"`, `ident`, or a dynamic concatenation
     // like `"prefix" + baml.unstable.string(i)` (full expressions would be
     // ambiguous with the body block).
-    _test_name: ($) => choice($.string, $.identifier, alias($.test_name_concat, $.binary_expression)),
+    _test_name: ($) =>
+      choice($.string, $.backtick_string, $.identifier, alias($.test_name_concat, $.binary_expression)),
+
+    // `test "t" with testing.Quorum(5, 3) { .. }`
+    with_clause: ($) => seq("with", commaSep1($._expression)),
 
     test_name_concat: ($) =>
       seq(field("left", choice($.string, $.identifier)), field("operator", "+"), field("right", $._expression)),
 
     test_body: ($) => seq("{", repeat(choice($.type_builder_block, $.config_entry, $._statement)), "}"),
 
-    testset_declaration: ($) => seq("testset", optional(field("name", $._test_name)), field("body", $.test_body)),
+    testset_declaration: ($) =>
+      seq("testset", optional(field("name", $._test_name)), optional($.with_clause), field("body", $.test_body)),
 
     type_builder_block: ($) =>
       seq(
@@ -511,6 +538,7 @@ module.exports = grammar({
         $.parenthesized_type,
         $.tuple_type,
         $.literal_type,
+        $.qualified_path,
       ),
 
     union_type: ($) => prec.left(1, seq(field("left", $._type), "|", field("right", $._type))),
@@ -535,8 +563,8 @@ module.exports = grammar({
     // `(x: int, y: int) -> string throws E` — the return type extends as far
     // right as possible (`(int) -> T | (string) -> T` nests into the return).
     function_type: ($) =>
+      // Precedence below `|`, so a union return type stays inside the function type.
       prec.right(
-        2,
         seq(
           field("parameters", $.function_type_parameters),
           "->",
@@ -548,7 +576,7 @@ module.exports = grammar({
     function_type_parameters: ($) => seq("(", commaSep($.function_type_parameter), ")"),
 
     function_type_parameter: ($) =>
-      choice(seq(field("name", $.identifier), ":", field("type", $._type)), field("type", $._type)),
+      choice(seq(field("name", $.identifier), choice(":", "?:"), field("type", $._type)), field("type", $._type)),
 
     parenthesized_type: ($) => seq("(", $._type, ")"),
 
@@ -556,7 +584,22 @@ module.exports = grammar({
     tuple_type: ($) => tuple($, $._type),
 
     // Literal types: `"user" | "assistant"`, `2 | 3`, `true | false`
-    literal_type: ($) => choice($.string, $.number, $.boolean, $.null),
+    literal_type: ($) => choice($.string, $.number, seq("-", $.number), $.boolean, $.null),
+
+    // `(Base as Interface).member`, as a type and as an expression.
+    qualified_path: ($) =>
+      prec(
+        PREC.MEMBER,
+        seq(
+          "(",
+          field("base", $._type),
+          "as",
+          field("interface", $._type),
+          ")",
+          ".",
+          field("member", alias($.identifier, $.property_identifier)),
+        ),
+      ),
 
     // ==========================================================================
     // Statements
@@ -674,6 +717,7 @@ module.exports = grammar({
         $.companion_expression,
         $.constructor_expression,
         $.parenthesized_expression,
+        $.qualified_path,
         $.tuple_expression,
         $.array_expression,
         $.map_expression,
@@ -694,10 +738,14 @@ module.exports = grammar({
         $.break_expression,
         $.continue_expression,
         alias($.const_identifier, $.identifier),
+        alias($.contextual_identifier, $.identifier),
       ),
 
     // The real lexer has no `const` keyword; `let const = x; const` is legal.
     const_identifier: (_) => prec.dynamic(-1, "const"),
+
+    // `client`, `tools` and `prompt` also start a field, but name values elsewhere.
+    contextual_identifier: (_) => prec.dynamic(-1, choice("client", "tools", "prompt")),
 
     member_expression: ($) =>
       prec(
@@ -788,10 +836,15 @@ module.exports = grammar({
         ),
       ),
 
-    constructor_body: ($) => seq("{", commaSep(choice($.constructor_field, $.spread_element)), "}"),
+    // `map { "a": 1 }` is a constructor of `map` with literal keys.
+    constructor_body: ($) =>
+      seq("{", commaSep(choice($.constructor_field, $.spread_element, alias($.literal_map_entry, $.map_entry))), "}"),
+
+    literal_map_entry: ($) =>
+      seq(field("key", choice($.string, $.number, $.boolean, $.null)), ":", field("value", $._expression)),
 
     constructor_field: ($) =>
-      seq(field("name", alias($.identifier, $.property_identifier)), ":", field("value", $._expression)),
+      seq(field("name", alias($.identifier, $.property_identifier)), optional(seq(":", field("value", $._expression)))),
 
     spread_element: ($) => seq("...", $._expression),
 
@@ -805,13 +858,13 @@ module.exports = grammar({
     // `...m` member copies another map's entries in: `{ ...m, "a": 1 }`.
     map_expression: ($) => seq("{", commaSep1(choice($.map_entry, $.spread_element)), "}"),
 
-    map_entry: ($) => seq(field("key", $.string), ":", field("value", $._expression)),
+    map_entry: ($) => seq(field("key", $._expression), ":", field("value", $._expression)),
 
     // `(x: int) -> int { x * 2 }` | `(x) -> { ... }` | `() -> int { x }`
     lambda_expression: ($) =>
       seq(
         field("parameters", $.lambda_parameters),
-        "->",
+        choice("->", "=>"),
         optional(field("return_type", $._type)),
         optional($.throws_clause),
         field("body", $.block),
@@ -862,7 +915,7 @@ module.exports = grammar({
 
     catch_clause: ($) =>
       seq(
-        choice("catch", "catch_all"),
+        choice("catch", "catch_all", "catch_all_panics"),
         optional(seq("(", field("binding", $.identifier), optional(seq(",", field("stack_trace", $.identifier))), ")")),
         "{",
         repeat($.match_arm),
@@ -882,7 +935,18 @@ module.exports = grammar({
       prec.right(prec.dynamic(1, seq($._is_pattern_atom, repeat1(seq("|", $._is_pattern_atom))))),
 
     _is_pattern_atom: ($) =>
-      choice($.binding_pattern, $.wildcard_pattern, $.array_pattern, $.paren_pattern, $.tuple_pattern, $.type_pattern),
+      choice(
+        $.binding_pattern,
+        $.wildcard_pattern,
+        alias($.is_chain_pattern, $.chain_pattern),
+        $.array_pattern,
+        $.paren_pattern,
+        $.tuple_pattern,
+        $.type_pattern,
+      ),
+
+    // `v is let n: int`
+    is_chain_pattern: ($) => prec.right(seq($.binding_pattern, ":", $.type_pattern)),
 
     binary_expression: ($) => {
       const table = [
@@ -999,6 +1063,7 @@ module.exports = grammar({
       seq(
         optional(choice("let", "const")),
         field("type", seq($.identifier, repeat(seq(".", $.identifier)))),
+        optional(field("type_arguments", $.type_arguments)),
         "{",
         commaSep($.field_pattern),
         "}",
@@ -1030,10 +1095,10 @@ module.exports = grammar({
     number: (_) =>
       token(
         choice(
-          /[0-9]+n/, //                       bigint
-          /[0-9]+\.[0-9]+([eE][+-]?[0-9]+)?/, // float
-          /[0-9]+[eE][+-]?[0-9]+/, //          scientific
-          /[0-9]+/, //                         integer
+          /[0-9][0-9_]*n?/, //                                              integer, bigint
+          /0([xX][0-9a-fA-F_]*|[oO][0-9_]*|[bB][0-9_]*)n?/, //              radix
+          /[0-9][0-9_]*\.[0-9][0-9_]*([eE][+-]?[0-9][0-9_]*)?/, //          float
+          /[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*/, //                           scientific
         ),
       ),
 
@@ -1082,16 +1147,7 @@ module.exports = grammar({
         "}",
       ),
 
-    template_for_open: ($) =>
-      seq(
-        "for",
-        "(",
-        choice("let", "const"),
-        field("pattern", $._pattern),
-        "in",
-        field("iterable", $._expression),
-        ")",
-      ),
+    template_for_open: ($) => seq("for", "(", $._for_header, ")"),
 
     template_if_open: ($) => seq("if", field("condition", $.parenthesized_expression)),
 

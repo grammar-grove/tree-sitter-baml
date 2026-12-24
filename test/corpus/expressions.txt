@@ -378,15 +378,16 @@ function f() -> int {
           (arguments
             (identifier))))
       (expression_statement
-        (binary_expression
-          (binary_expression
+        (call_expression
+          (member_expression
             (member_expression
-              (member_expression
-                (identifier)
-                (property_identifier))
+              (identifier)
               (property_identifier))
-            (identifier))
-          (parenthesized_expression
+            (property_identifier))
+          (type_arguments
+            (type_path
+              (identifier)))
+          (arguments
             (call_expression
               (member_expression
                 (identifier)

@@ -1,0 +1,446 @@
+================================================================================
+Rust and builtin declarations
+================================================================================
+
+rust "std_hash" class Digest {
+  rust function update(self, data: string) -> Digest
+}
+
+rust class Handle {}
+
+rust function open_handle(path: string) -> Handle throws never
+
+builtin function note(value: unknown) -> void
+
+---
+
+(source_file
+  (class_declaration
+    (string)
+    (identifier)
+    (class_body
+      (function_declaration
+        (identifier)
+        (parameter_list
+          (parameter
+            (identifier))
+          (parameter
+            (identifier)
+            (type_path
+              (identifier))))
+        (type_path
+          (identifier)))))
+  (class_declaration
+    (identifier)
+    (class_body))
+  (function_declaration
+    (identifier)
+    (parameter_list
+      (parameter
+        (identifier)
+        (type_path
+          (identifier))))
+    (type_path
+      (identifier))
+    (throws_clause
+      (type_path
+        (identifier))))
+  (function_declaration
+    (identifier)
+    (parameter_list
+      (parameter
+        (identifier)
+        (type_path
+          (identifier))))
+    (type_path
+      (identifier))))
+
+================================================================================
+Numbers with separators and prefixes
+================================================================================
+
+function sizes() -> int {
+  let a = 12_500;
+  let b = 0o755;
+  let c = 0x1F_FFn;
+  let d = 0b10_10;
+  let e = 2_000.25;
+  a
+}
+
+---
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameter_list)
+    (type_path
+      (identifier))
+    (function_body
+      (let_declaration
+        (type_pattern
+          (type_path
+            (identifier)))
+        (number))
+      (let_declaration
+        (type_pattern
+          (type_path
+            (identifier)))
+        (number))
+      (let_declaration
+        (type_pattern
+          (type_path
+            (identifier)))
+        (number))
+      (let_declaration
+        (type_pattern
+          (type_path
+            (identifier)))
+        (number))
+      (let_declaration
+        (type_pattern
+          (type_path
+            (identifier)))
+        (number))
+      (expression_statement
+        (identifier)))))
+
+================================================================================
+Negative literal and optional function type parameters
+================================================================================
+
+type Sign = -1 | 0 | 1
+type Pick = (from: string, limit?: int) -> int | string throws never
+type Key = (T as Keyed).Key
+
+---
+
+(source_file
+  (type_alias_declaration
+    (identifier)
+    (union_type
+      (union_type
+        (literal_type
+          (number))
+        (literal_type
+          (number)))
+      (literal_type
+        (number))))
+  (type_alias_declaration
+    (identifier)
+    (function_type
+      (function_type_parameters
+        (function_type_parameter
+          (identifier)
+          (type_path
+            (identifier)))
+        (function_type_parameter
+          (identifier)
+          (type_path
+            (identifier))))
+      (union_type
+        (type_path
+          (identifier))
+        (type_path
+          (identifier)))
+      (throws_clause
+        (type_path
+          (identifier)))))
+  (type_alias_declaration
+    (identifier)
+    (qualified_path
+      (type_path
+        (identifier))
+      (type_path
+        (identifier))
+      (property_identifier))))
+
+================================================================================
+Shorthand fields and literal-keyed map constructor
+================================================================================
+
+function build(name: string) -> Card {
+  let env = map { "LANG": "C" };
+  let none = map {};
+  Card { name, size: 1 }
+}
+
+---
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameter_list
+      (parameter
+        (identifier)
+        (type_path
+          (identifier))))
+    (type_path
+      (identifier))
+    (function_body
+      (let_declaration
+        (type_pattern
+          (type_path
+            (identifier)))
+        (constructor_expression
+          (identifier)
+          (constructor_body
+            (map_entry
+              (string)
+              (string)))))
+      (let_declaration
+        (type_pattern
+          (type_path
+            (identifier)))
+        (constructor_expression
+          (identifier)
+          (constructor_body)))
+      (expression_statement
+        (constructor_expression
+          (identifier)
+          (constructor_body
+            (constructor_field
+              (property_identifier))
+            (constructor_field
+              (property_identifier)
+              (number))))))))
+
+================================================================================
+Test with clause
+================================================================================
+
+test "retries" with harness.Retry(3), harness.Quiet {
+  assert.is_true(true)
+}
+
+---
+
+(source_file
+  (test_declaration
+    (string)
+    (with_clause
+      (call_expression
+        (member_expression
+          (identifier)
+          (property_identifier))
+        (arguments
+          (number)))
+      (member_expression
+        (identifier)
+        (property_identifier)))
+    (test_body
+      (expression_statement
+        (call_expression
+          (member_expression
+            (identifier)
+            (property_identifier))
+          (arguments
+            (boolean)))))))
+
+================================================================================
+Catch all panics and fat arrow lambda
+================================================================================
+
+function guard(x: int) -> int {
+  let twice = (n: int) => int { n * 2 };
+  risky(twice(x)) catch_all_panics (e) {
+    _ => 0
+  }
+}
+
+---
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameter_list
+      (parameter
+        (identifier)
+        (type_path
+          (identifier))))
+    (type_path
+      (identifier))
+    (function_body
+      (let_declaration
+        (type_pattern
+          (type_path
+            (identifier)))
+        (lambda_expression
+          (lambda_parameters
+            (parameter
+              (identifier)
+              (type_path
+                (identifier))))
+          (type_path
+            (identifier))
+          (block
+            (expression_statement
+              (binary_expression
+                (identifier)
+                (number))))))
+      (expression_statement
+        (catch_expression
+          (call_expression
+            (identifier)
+            (arguments
+              (call_expression
+                (identifier)
+                (arguments
+                  (identifier)))))
+          (catch_clause
+            (identifier)
+            (match_arm
+              (wildcard_pattern)
+              (number))))))))
+
+================================================================================
+LLM client expression, tools and quoted prompt
+================================================================================
+
+function Ask(client: string, prompt: string) -> string {
+  client: providers.Small.new()
+  tools: [lookup, search]
+  prompt: "Answer briefly"
+}
+
+function echo(client: string, prompt: string) -> string {
+  client.trim();
+  prompt
+}
+
+---
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameter_list
+      (parameter
+        (identifier)
+        (type_path
+          (identifier)))
+      (parameter
+        (identifier)
+        (type_path
+          (identifier))))
+    (type_path
+      (identifier))
+    (function_body
+      (client_field
+        (call_expression
+          (member_expression
+            (member_expression
+              (identifier)
+              (property_identifier))
+            (property_identifier))
+          (arguments)))
+      (tools_field
+        (property_identifier)
+        (array_expression
+          (identifier)
+          (identifier)))
+      (prompt_field
+        (property_identifier)
+        (string))))
+  (function_declaration
+    (identifier)
+    (parameter_list
+      (parameter
+        (identifier)
+        (type_path
+          (identifier)))
+      (parameter
+        (identifier)
+        (type_path
+          (identifier))))
+    (type_path
+      (identifier))
+    (function_body
+      (expression_statement
+        (call_expression
+          (member_expression
+            (identifier)
+            (property_identifier))
+          (arguments)))
+      (expression_statement
+        (identifier)))))
+
+================================================================================
+Typed binding in is, generic destructure, typed template loop
+================================================================================
+
+function probe(v: unknown, box: Crate<int>) -> string {
+  let ok = v is let n: int;
+  match (box) {
+    Crate<int> { size: 0 } => "empty",
+    _ => `${for (let i = 0; i < 2; i += 1)}x${endfor}`,
+  }
+}
+
+---
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameter_list
+      (parameter
+        (identifier)
+        (type_path
+          (identifier)))
+      (parameter
+        (identifier)
+        (type_path
+          (identifier)
+          (type_arguments
+            (type_path
+              (identifier))))))
+    (type_path
+      (identifier))
+    (function_body
+      (let_declaration
+        (type_pattern
+          (type_path
+            (identifier)))
+        (is_expression
+          (identifier)
+          (chain_pattern
+            (binding_pattern
+              (identifier))
+            (type_pattern
+              (type_path
+                (identifier))))))
+      (expression_statement
+        (match_expression
+          (parenthesized_expression
+            (identifier))
+          (match_body
+            (match_arm
+              (destructure_pattern
+                (identifier)
+                (type_arguments
+                  (type_path
+                    (identifier)))
+                (field_pattern
+                  (property_identifier)
+                  (type_pattern
+                    (literal_type
+                      (number)))))
+              (string))
+            (match_arm
+              (wildcard_pattern)
+              (backtick_string
+                (interpolation
+                  (template_for_open
+                    (let_declaration
+                      (type_pattern
+                        (type_path
+                          (identifier)))
+                      (number))
+                    (binary_expression
+                      (identifier)
+                      (number))
+                    (assignment_expression
+                      (identifier)
+                      (number))))
+                (string_content)
+                (interpolation
+                  (template_endfor))))))))))

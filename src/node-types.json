@@ -112,6 +112,10 @@
         "named": true
       },
       {
+        "type": "qualified_path",
+        "named": true
+      },
+      {
         "type": "raw_quoted_string",
         "named": true
       },
@@ -267,6 +271,10 @@
       },
       {
         "type": "parenthesized_type",
+        "named": true
+      },
+      {
+        "type": "qualified_path",
         "named": true
       },
       {
@@ -931,6 +939,16 @@
           }
         ]
       },
+      "rust_crate": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "string",
+            "named": true
+          }
+        ]
+      },
       "type_parameters": {
         "multiple": false,
         "required": false,
@@ -988,11 +1006,11 @@
         "required": true,
         "types": [
           {
-            "type": "config_value_path",
+            "type": "_expression",
             "named": true
           },
           {
-            "type": "string",
+            "type": "config_value_path",
             "named": true
           }
         ]
@@ -1215,6 +1233,10 @@
           "named": true
         },
         {
+          "type": "map_entry",
+          "named": true
+        },
+        {
           "type": "spread_element",
           "named": true
         }
@@ -1277,7 +1299,7 @@
       },
       "value": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "_expression",
@@ -1322,6 +1344,16 @@
           },
           {
             "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "type_arguments": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "type_arguments",
             "named": true
           }
         ]
@@ -1641,6 +1673,10 @@
         {
           "type": "prompt_field",
           "named": true
+        },
+        {
+          "type": "tools_field",
+          "named": true
         }
       ]
     }
@@ -1685,6 +1721,16 @@
         "types": [
           {
             "type": "_type",
+            "named": true
+          }
+        ]
+      },
+      "rust_crate": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "string",
             "named": true
           }
         ]
@@ -2192,6 +2238,10 @@
             "named": true
           },
           {
+            "type": "chain_pattern",
+            "named": true
+          },
+          {
             "type": "paren_pattern",
             "named": true
           },
@@ -2408,7 +2458,7 @@
         "required": true,
         "types": [
           {
-            "type": "string",
+            "type": "_expression",
             "named": true
           }
         ]
@@ -2811,6 +2861,10 @@
           {
             "type": "raw_string",
             "named": true
+          },
+          {
+            "type": "string",
+            "named": true
           }
         ]
       }
@@ -2830,6 +2884,42 @@
     "type": "property_identifier",
     "named": true,
     "fields": {}
+  },
+  {
+    "type": "qualified_path",
+    "named": true,
+    "fields": {
+      "base": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "_type",
+            "named": true
+          }
+        ]
+      },
+      "interface": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "_type",
+            "named": true
+          }
+        ]
+      },
+      "member": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "property_identifier",
+            "named": true
+          }
+        ]
+      }
+    }
   },
   {
     "type": "raw_string",
@@ -2983,6 +3073,10 @@
           "named": true
         },
         {
+          "type": "shebang",
+          "named": true
+        },
+        {
           "type": "template_string_declaration",
           "named": true
         },
@@ -3098,9 +3192,29 @@
     "type": "template_for_open",
     "named": true,
     "fields": {
+      "condition": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "_expression",
+            "named": true
+          }
+        ]
+      },
+      "initializer": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "let_declaration",
+            "named": true
+          }
+        ]
+      },
       "iterable": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "_expression",
@@ -3110,10 +3224,20 @@
       },
       "pattern": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "_pattern",
+            "named": true
+          }
+        ]
+      },
+      "update": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "_expression",
             "named": true
           }
         ]
@@ -3214,6 +3338,10 @@
         "required": false,
         "types": [
           {
+            "type": "backtick_string",
+            "named": true
+          },
+          {
             "type": "binary_expression",
             "named": true
           },
@@ -3227,6 +3355,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "with_clause",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -3248,6 +3386,10 @@
         "required": false,
         "types": [
           {
+            "type": "backtick_string",
+            "named": true
+          },
+          {
             "type": "binary_expression",
             "named": true
           },
@@ -3261,6 +3403,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "with_clause",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -3293,6 +3445,32 @@
           }
         ]
       }
+    }
+  },
+  {
+    "type": "tools_field",
+    "named": true,
+    "fields": {
+      "value": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "_expression",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "property_identifier",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -3558,6 +3736,10 @@
           "named": true
         },
         {
+          "type": "chain_pattern",
+          "named": true
+        },
+        {
           "type": "destructure_pattern",
           "named": true
         },
@@ -3682,6 +3864,21 @@
     "type": "wildcard_pattern",
     "named": true,
     "fields": {}
+  },
+  {
+    "type": "with_clause",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "_expression",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "!",
@@ -3904,6 +4101,10 @@
     "named": false
   },
   {
+    "type": "?:",
+    "named": false
+  },
+  {
     "type": "??",
     "named": false
   },
@@ -3965,6 +4166,10 @@
     "named": false
   },
   {
+    "type": "builtin",
+    "named": false
+  },
+  {
     "type": "byte_string",
     "named": true
   },
@@ -3974,6 +4179,10 @@
   },
   {
     "type": "catch_all",
+    "named": false
+  },
+  {
+    "type": "catch_all_panics",
     "named": false
   },
   {
@@ -4082,6 +4291,10 @@
     "named": true
   },
   {
+    "type": "prompt",
+    "named": false
+  },
+  {
     "type": "quote",
     "named": true
   },
@@ -4100,6 +4313,14 @@
   {
     "type": "return",
     "named": false
+  },
+  {
+    "type": "rust",
+    "named": false
+  },
+  {
+    "type": "shebang",
+    "named": true
   },
   {
     "type": "spawn",
@@ -4143,6 +4364,10 @@
   },
   {
     "type": "throws",
+    "named": false
+  },
+  {
+    "type": "tools",
     "named": false
   },
   {
