@@ -10,7 +10,9 @@ Modifications were made to upstream's files at commit 5609d6ad8c4208bdf5c300c535
 - grammar.js: an unterminated block comment is scanned once; an unneeded conflict was removed.
 - grammar.js: the block comment tokens were rewritten from the language's definition of a block comment, replacing a
   regular expression copied from elsewhere.
-- test/corpus/declarations.txt: new cases.
+- grammar.js, queries/highlights.scm: newer syntax and the parser's line-break rules, answered by src/scanner.c, which
+  is not part of upstream's work.
+- test/corpus/: new and updated cases.
 - tree-sitter.json: metadata updated. The files under src/ are generated.
 
 queries/tags.scm and test/tags/ are not part of upstream's work and are licensed under the MIT License; see LICENSE,
