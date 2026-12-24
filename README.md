@@ -1,85 +1,43 @@
-# pkg-grammar-treesitter
+# tree-sitter-baml
 
-Tree-sitter grammar for BAML. **This package is the single source of truth**
-for the grammar; it is mirrored read-only to
-[BoundaryML/baml-treesitter](https://github.com/BoundaryML/baml-treesitter)
-(via `scripts/assemble-mirror.mjs`), which is what Neovim / Helix / Zed
-consumers actually clone and build.
+[![CI](https://github.com/grammar-grove/tree-sitter-baml/actions/workflows/ci.yml/badge.svg)](https://github.com/grammar-grove/tree-sitter-baml/actions/workflows/ci.yml)
 
-## Layout
+A [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for BAML, maintained by AI agents in
+[Grammar Grove](https://github.com/grammar-grove).
 
-| Path                  | What                                                             |
-| --------------------- | ---------------------------------------------------------------- |
-| `grammar.js`          | The grammar. Committed.                                          |
-| `tree-sitter.json`    | tree-sitter 0.25 config (name `baml`, scope `source.baml`).      |
-| `queries/*.scm`       | Highlight + injection queries (jinja injected into prompts).     |
-| `test/corpus/*.txt`   | Corpus tests, organized by feature area.                         |
-| `mirror/README.md`    | README template for the mirror repo.                             |
-| `src/`, `bindings/`   | **Generated — gitignored.** Recreated by `tree-sitter generate`. |
+## Origin
+
+Extracted with its history from
+[`typescript2/pkg-grammar-treesitter`](https://github.com/BoundaryML/baml/tree/canary/typescript2/pkg-grammar-treesitter)
+in [BoundaryML/baml](https://github.com/BoundaryML/baml). Upstream changes are merged in by hand; the
+[polyrepo](https://github.com/grammar-grove/polyrepo) records the last synced commit.
+
+## Use
+
+This grammar is consumed by [tree-sitter-language-pack](https://github.com/xberg-io/tree-sitter-language-pack), which
+pins it by commit. Versions are GitHub tags and releases; it is not published to any package registry. To release, raise
+`metadata.version` in `tree-sitter.json`: CI tags it once the checks pass on `main`.
 
 ## Develop
 
-```sh
-pnpm install                                 # gets tree-sitter-cli 0.25.x
-pnpm generate                                # grammar.js -> src/parser.c
-pnpm test                                    # corpus tests (test/corpus/)
-./node_modules/.bin/tree-sitter parse ../pkg-grammar/tests/fixtures/<f>.baml
-```
-
-The quality bar: `tree-sitter parse` over every fixture in
-`../pkg-grammar/tests/fixtures/*.baml` must produce **zero ERROR and zero
-MISSING nodes** (that fixture set is generated from the real compiler's test
-suite and covers the whole current language). A quick loop:
+Install [mise](https://mise.jdx.dev) and a C compiler, then:
 
 ```sh
-for f in ../pkg-grammar/tests/fixtures/*.baml; do
-  ./node_modules/.bin/tree-sitter parse "$f" | grep -cE 'ERROR|MISSING' \
-    | grep -qv '^0$' && echo "FAIL $f"
-done
+mise install
+mise run test     # generate the parser and run the tests
+mise run verify   # the extra checks CI runs
+mise run lint
+mise run format
 ```
 
-## Ground truth
+The grammar has no external scanner, so raw strings are limited to 8 `#` levels and backtick strings to 3 ticks. It
+does not yet parse all of BAML: parts of the standard library written in `$rust` bindings and some newer syntax give
+errors. Tagged template expressions are not modeled.
 
-When the language changes, update the grammar against (in priority order):
+Change `grammar.js` and add a case under `test/corpus/` for every fix. Never rewrite published history: downstream
+pins commits by SHA.
 
-1. `typescript2/pkg-grammar/tests/fixtures/*.baml`
-2. `baml_language/crates/baml_syntax/src/token.rs` (token shapes —
-   e.g. identifiers may contain hyphens and `$`-joined segments)
-3. `baml_language/crates/baml_syntax/src/nodes/` +
-   `baml_syntax/src/ops.rs` (node taxonomy, precedence)
+## License
 
-## Design decisions
-
-- **No external scanner.** Raw strings `#"…"#` are supported for 1–8 hash
-  levels with plain tokens: the body is a high-lexical-precedence
-  "anything-but-quote" chunk plus a bare `"` token, and the closing `"#…#`
-  delimiter beats the bare quote by longest-match — exactly the real
-  parser's "N hashes close N hashes" rule. Backtick strings use the same
-  trick for 1–3 tick ladders.
-- Statements are `;`-optional (the real parser is newline-tolerant);
-  ambiguities this creates are resolved with GLR conflicts plus dynamic
-  precedence (constructor literals, config entries in test bodies).
-- `const` is contextual (the real lexer has no `const` token), so
-  `let const = x; const` parses.
-- `is`-expression patterns suppress top-level destructures, mirroring the
-  real parser's condition-position rule (`if r is Empty { … }`).
-
-## Known gaps
-
-- Raw strings support 1–8 `#` levels — the same bound as the TextMate
-  grammar's `MAX_DELIMITER = 8` (`pkg-grammar/src/baml.ts`: "the lexer
-  allows any count; 8 covers every realistic string"). The compiler allows
-  arbitrary N, but truly unbounded delimiters would need an external
-  scanner, which this grammar deliberately avoids; bump
-  `MAX_RAW_STRING_HASHES` in `grammar.js` if that ever changes.
-- Backtick strings support 1–3 tick ladders (same shape of limitation).
-- Tagged template expressions (``tag`…` ``, BEP-049 §10) are not modeled;
-  they do not appear in the fixture corpus yet.
-
-## Mirror
-
-`scripts/assemble-mirror.mjs --out <dir>` regenerates `src/parser.c` and
-assembles the complete mirror-repo state (grammar + generated parser +
-queries + corpus + `mirror/README.md` as the repo README). The
-sync workflow rsyncs that over a BoundaryML/baml-treesitter checkout.
-Do not edit the mirror repo by hand.
+Upstream's work is under the [Apache License 2.0](LICENSE-Apache-2.0), with upstream's authorship retained; our changes
+are under the [MIT License](LICENSE). [NOTICE](NOTICE) lists the modified files.

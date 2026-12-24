@@ -1,0 +1,15 @@
+tree-sitter-baml
+
+This product includes the tree-sitter grammar of BAML by BoundaryML (https://github.com/BoundaryML/baml, directory
+typescript2/pkg-grammar-treesitter), licensed under the Apache License, Version 2.0; see LICENSE-Apache-2.0.
+
+Modifications were made to upstream's files at commit 5609d6ad8c4208bdf5c300c53503d362d7767a78:
+
+- grammar.js: `@` of a function's companion is a plain token, so that names no longer include the preceding space
+  (upstream pull request 5785).
+- grammar.js: an unterminated block comment is scanned once; an unneeded conflict was removed.
+- test/corpus/declarations.txt: new cases.
+- tree-sitter.json: metadata updated. The files under src/ are generated.
+
+queries/tags.scm and test/tags/ are not part of upstream's work and are licensed under the MIT License; see LICENSE,
+which also covers the modifications listed above.
