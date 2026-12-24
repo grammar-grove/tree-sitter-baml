@@ -45,6 +45,10 @@ const PREC = {
 // or a `$`-prefixed word ($watch). A trailing `$` is rejected (see tokens.rs).
 const IDENT_REGEX = /(\$[a-zA-Z_][a-zA-Z0-9_]*)|([a-zA-Z_][a-zA-Z0-9_-]*(\$[a-zA-Z_][a-zA-Z0-9_-]*)*)/;
 
+function blockCommentText() {
+  return choice(/[^*]/, /\*+[^*/]/);
+}
+
 function commaSep1(rule) {
   return seq(rule, repeat(seq(",", rule)), optional(","));
 }
@@ -1095,13 +1099,16 @@ module.exports = grammar({
 
     comment: (_) => token(seq("//", /[^\n]*/)),
 
-    block_comment: (_) => token(seq("/*", /[^*]*\*+([^/*][^*]*\*+)*/, "/")),
+    // Block comments do not nest: the first `*/` ends one. So its text is made
+    // of characters other than `*`, and of runs of `*` followed by neither `*`
+    // nor `/`, and it ends with a run of `*` and a `/`.
+    block_comment: (_) => token(seq("/*", repeat(blockCommentText()), /\*+\//)),
 
     // A block comment that runs to the end of the file is one token that then
     // lacks its `*/`. It is an error, and no later `/*` rescans the rest of the
     // file, which took quadratic time.
     _unterminated_block_comment: ($) => seq($._open_block_comment, "*/"),
 
-    _open_block_comment: (_) => token(seq("/*", /([^*]|\*+[^/*])*\**/)),
+    _open_block_comment: (_) => token(seq("/*", repeat(blockCommentText()), /\**/)),
   },
 });

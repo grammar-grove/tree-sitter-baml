@@ -1004,3 +1004,28 @@ class Resume {
 2:7  - 2:13           type: type_path
 2:7  - 2:13             identifier `string`
 3:0  - 3:1          "}"
+
+==================
+block comments end at the first star and slash
+==================
+
+/**/ /***/ /* a **/ /* /* */ /* * / ** x */
+/* two
+ * lines **
+ */
+class A {}
+/*/ still open */
+
+---
+
+(source_file
+  (block_comment)
+  (block_comment)
+  (block_comment)
+  (block_comment)
+  (block_comment)
+  (block_comment)
+  (class_declaration
+    (identifier)
+    (class_body))
+  (block_comment))
