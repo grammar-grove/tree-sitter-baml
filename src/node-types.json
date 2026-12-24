@@ -140,6 +140,10 @@
         "named": true
       },
       {
+        "type": "tagged_template_expression",
+        "named": true
+      },
+      {
         "type": "throw_expression",
         "named": true
       },
@@ -2188,7 +2192,7 @@
     "fields": {},
     "children": {
       "multiple": true,
-      "required": true,
+      "required": false,
       "types": [
         {
           "type": "_statement",
@@ -2239,6 +2243,10 @@
           },
           {
             "type": "chain_pattern",
+            "named": true
+          },
+          {
+            "type": "destructure_pattern",
             "named": true
           },
           {
@@ -3173,6 +3181,32 @@
     }
   },
   {
+    "type": "tagged_template_expression",
+    "named": true,
+    "fields": {
+      "tag": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "_expression",
+            "named": true
+          }
+        ]
+      },
+      "template": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "backtick_string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "template_else_if",
     "named": true,
     "fields": {
@@ -3181,7 +3215,7 @@
         "required": true,
         "types": [
           {
-            "type": "parenthesized_expression",
+            "type": "_expression",
             "named": true
           }
         ]
@@ -3253,7 +3287,7 @@
         "required": true,
         "types": [
           {
-            "type": "parenthesized_expression",
+            "type": "_expression",
             "named": true
           }
         ]
@@ -4146,6 +4180,14 @@
   },
   {
     "type": "```",
+    "named": false
+  },
+  {
+    "type": "````",
+    "named": false
+  },
+  {
+    "type": "`````",
     "named": false
   },
   {

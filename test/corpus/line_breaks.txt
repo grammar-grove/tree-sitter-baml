@@ -1,0 +1,320 @@
+==================
+a call, an index or a list on a new line starts a statement
+==================
+
+function f(c: bool) -> int {
+  values()
+  [0]
+  record()
+  (-x)
+  g (1)
+  xs [0]
+}
+
+---
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameter_list
+      (parameter
+        name: (identifier)
+        type: (type_path
+          (identifier))))
+    return_type: (type_path
+      (identifier))
+    body: (function_body
+      (expression_statement
+        (call_expression
+          function: (identifier)
+          arguments: (arguments)))
+      (expression_statement
+        (array_expression
+          (number)))
+      (expression_statement
+        (call_expression
+          function: (identifier)
+          arguments: (arguments)))
+      (expression_statement
+        (parenthesized_expression
+          (unary_expression
+            operand: (identifier))))
+      (expression_statement
+        (call_expression
+          function: (identifier)
+          arguments: (arguments
+            (number))))
+      (expression_statement
+        (index_expression
+          object: (identifier)
+          index: (number))))))
+
+==================
+a minus glued to its operand starts a new line
+==================
+
+function f(x: int) -> int {
+  total
+  -x
+  total
+    - x
+  total -x
+  match (x) {
+    0 => 10
+    -1 => 2
+  }
+  return
+  -1
+}
+
+---
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameter_list
+      (parameter
+        name: (identifier)
+        type: (type_path
+          (identifier))))
+    return_type: (type_path
+      (identifier))
+    body: (function_body
+      (expression_statement
+        (identifier))
+      (expression_statement
+        (unary_expression
+          operand: (identifier)))
+      (expression_statement
+        (binary_expression
+          left: (identifier)
+          right: (identifier)))
+      (expression_statement
+        (binary_expression
+          left: (identifier)
+          right: (identifier)))
+      (expression_statement
+        (match_expression
+          value: (parenthesized_expression
+            (identifier))
+          body: (match_body
+            (match_arm
+              pattern: (type_pattern
+                (literal_type
+                  (number)))
+              value: (number))
+            (match_arm
+              pattern: (type_pattern
+                (literal_type
+                  (number)))
+              value: (number)))))
+      (expression_statement
+        (return_expression
+          value: (unary_expression
+            operand: (number)))))))
+
+==================
+bare words before a parenthesis or a minus
+==================
+
+function f() -> int {
+  const (const a, const b) = (1, 2)
+  if c { return (a) }
+  return -1
+}
+
+---
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameter_list)
+    return_type: (type_path
+      (identifier))
+    body: (function_body
+      (let_declaration
+        pattern: (tuple_pattern
+          (binding_pattern
+            name: (identifier))
+          (binding_pattern
+            name: (identifier)))
+        value: (tuple_expression
+          (number)
+          (number)))
+      (expression_statement
+        (if_expression
+          condition: (identifier)
+          consequence: (block
+            (expression_statement
+              (return_expression
+                value: (parenthesized_expression
+                  (identifier)))))))
+      (expression_statement
+        (return_expression
+          value: (unary_expression
+            operand: (number)))))))
+
+==================
+tagged templates and empty interpolations
+==================
+
+function f() -> string {
+  assert.equal(sql`select ${} 1`.text(), "")
+  ````a ``` fence````
+}
+
+---
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameter_list)
+    return_type: (type_path
+      (identifier))
+    body: (function_body
+      (expression_statement
+        (call_expression
+          function: (member_expression
+            object: (identifier)
+            property: (property_identifier))
+          arguments: (arguments
+            (call_expression
+              function: (member_expression
+                object: (tagged_template_expression
+                  tag: (identifier)
+                  template: (backtick_string
+                    (string_content)
+                    (interpolation)
+                    (string_content)))
+                property: (property_identifier))
+              arguments: (arguments))
+            (string))))
+      (expression_statement
+        (backtick_string
+          (string_content)
+          (string_content)
+          (string_content))))))
+
+==================
+block tags without parentheses
+==================
+
+function f() -> string {
+  `${for let x in xs}${if x}y${else if x > 1}z${endif}${endfor}`
+}
+
+---
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameter_list)
+    return_type: (type_path
+      (identifier))
+    body: (function_body
+      (expression_statement
+        (backtick_string
+          (interpolation
+            (template_for_open
+              pattern: (type_pattern
+                (type_path
+                  (identifier)))
+              iterable: (identifier)))
+          (interpolation
+            (template_if_open
+              condition: (identifier)))
+          (string_content)
+          (interpolation
+            (template_else_if
+              condition: (binary_expression
+                left: (identifier)
+                right: (number))))
+          (string_content)
+          (interpolation
+            (template_endif))
+          (interpolation
+            (template_endfor)))))))
+
+==================
+destructure patterns after is
+==================
+
+function f(u: User) -> bool {
+  if u is Empty { ok } else if u is Box { v: int } {}
+  u is User { name, age }
+}
+
+---
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameter_list
+      (parameter
+        name: (identifier)
+        type: (type_path
+          (identifier))))
+    return_type: (type_path
+      (identifier))
+    body: (function_body
+      (expression_statement
+        (if_expression
+          condition: (is_expression
+            value: (identifier)
+            pattern: (type_pattern
+              (type_path
+                (identifier))))
+          consequence: (block
+            (expression_statement
+              (identifier)))
+          alternative: (if_expression
+            condition: (is_expression
+              value: (identifier)
+              pattern: (destructure_pattern
+                type: (identifier)
+                (field_pattern
+                  name: (property_identifier)
+                  pattern: (type_pattern
+                    (type_path
+                      (identifier))))))
+            consequence: (block))))
+      (expression_statement
+        (is_expression
+          value: (identifier)
+          pattern: (destructure_pattern
+            type: (identifier)
+            (field_pattern
+              name: (property_identifier))
+            (field_pattern
+              name: (property_identifier))))))))
+
+==================
+array elements without commas and fat arrow functions
+==================
+
+function f(xs: int[]) => int[] {
+  [...xs ...xs 1]
+}
+
+---
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameter_list
+      (parameter
+        name: (identifier)
+        type: (array_type
+          type: (type_path
+            (identifier)))))
+    return_type: (array_type
+      type: (type_path
+        (identifier)))
+    body: (function_body
+      (expression_statement
+        (array_expression
+          (spread_element
+            (identifier))
+          (spread_element
+            (identifier))
+          (number))))))

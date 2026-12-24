@@ -36,6 +36,9 @@
   function: (member_expression
     property: (property_identifier) @name)) @reference.call
 
+(tagged_template_expression
+  tag: (identifier) @name) @reference.call
+
 (constructor_expression
   type: (identifier) @name) @reference.class
 

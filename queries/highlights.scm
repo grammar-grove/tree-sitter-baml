@@ -226,6 +226,13 @@
   function: (member_expression
     property: (property_identifier) @function.method))
 
+(tagged_template_expression
+  tag: (identifier) @function)
+
+(tagged_template_expression
+  tag: (member_expression
+    property: (property_identifier) @function.method))
+
 (optional_call_expression
   function: (member_expression
     property: (property_identifier) @function.method))

@@ -30,9 +30,18 @@ mise run lint
 mise run format
 ```
 
-The grammar has no external scanner, so raw strings are limited to 8 `#` levels and backtick strings to 3 ticks. It
-does not yet parse all of BAML: parts of the standard library written in `$rust` bindings and some newer syntax give
-errors. Tagged template expressions are not modeled.
+The external scanner only applies BAML's line-break rules: a call, index or template tag never continues on a new line,
+and a `-` glued to its operand starts a new expression there.
+
+### Known limitations
+
+- Raw strings are limited to 8 `#` levels and backtick strings to 5 ticks: each level is its own set of tokens.
+- A glued `-` after a line break also ends the expression inside `(..)` and `[..]`, where BAML reads a subtraction: the
+  scanner cannot see which delimiters are open. Write `- x`.
+- A block comment that spans lines does not count as a line break.
+- An or-pattern with a binding after a bare name (`for (let x | let x in xs)`) is an error: the bare name reads as a
+  type, and `|` continues the type.
+- A constructor's `{` may sit on the next line, so `name` followed by a line with `{ other }` reads as a constructor.
 
 Change `grammar.js` and add a case under `test/corpus/` for every fix. Never rewrite published history: downstream
 pins commits by SHA.
