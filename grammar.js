@@ -186,6 +186,10 @@ module.exports = grammar({
     [$.client_field, $.contextual_identifier],
     [$.with_clause],
     [$._type, $._expression],
+    // `(_` — an inferred parameter of a function type vs. a wildcard in a tuple or paren pattern.
+    [$.wildcard_pattern, $._inferred_type],
+    // `x |` — a union type vs. an or-pattern whose next alternative binds a name.
+    [$._type, $._name_type_pattern],
   ],
 
   rules: {
@@ -583,7 +587,14 @@ module.exports = grammar({
     function_type_parameters: ($) => seq("(", commaSep($.function_type_parameter), ")"),
 
     function_type_parameter: ($) =>
-      choice(seq(field("name", $.identifier), choice(":", "?:"), field("type", $._type)), field("type", $._type)),
+      choice(
+        seq(field("name", $.identifier), choice(":", "?:"), field("type", $._type)),
+        field("type", $._type),
+        // An inferred parameter, as in `(_) -> int`. `_` is also the wildcard pattern. ~keep
+        field("type", alias($._inferred_type, $.type_path)),
+      ),
+
+    _inferred_type: ($) => alias("_", $.identifier),
 
     parenthesized_type: ($) => seq("(", $._type, ")"),
 
@@ -1061,7 +1072,20 @@ module.exports = grammar({
 
     chain_pattern: ($) => seq($._pattern_union, repeat1(seq(":", $._pattern_union))),
 
-    _pattern_union: ($) => choice($.union_pattern, $._pattern_atom),
+    _pattern_union: ($) => choice($.union_pattern, alias($._name_union_pattern, $.union_pattern), $._pattern_atom),
+
+    // `x | let x`: after a bare name, only this reads `let` as a binding rather than the next member of a union type.
+    _name_union_pattern: ($) =>
+      prec.dynamic(
+        1,
+        seq(
+          repeat1(seq(alias($._name_type_pattern, $.type_pattern), "|")),
+          $.binding_pattern,
+          repeat(seq("|", $._pattern_atom)),
+        ),
+      ),
+
+    _name_type_pattern: ($) => $.type_path,
 
     union_pattern: ($) => prec.dynamic(1, seq($._pattern_atom, repeat1(seq("|", $._pattern_atom)))),
 

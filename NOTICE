@@ -17,3 +17,4 @@ Modifications were made to upstream's files at commit 5609d6ad8c4208bdf5c300c535
 
 queries/tags.scm and test/tags/ are not part of upstream's work and are licensed under the MIT License; see LICENSE,
 which also covers the modifications listed above.
+- grammar.js: an inferred `_` parameter of a function type, and an or-pattern that binds a name after a bare one.

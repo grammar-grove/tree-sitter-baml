@@ -712,3 +712,28 @@ function F(pair: (int, string)?) -> int {
             (match_arm
               (wildcard_pattern)
               (number))))))))
+
+================================================================================
+A binding after a bare name in an or-pattern
+================================================================================
+
+function f() {
+  for (let x | let y in xs) {}
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (function_body
+      (for_statement
+        pattern: (union_pattern
+          (type_pattern
+            (type_path
+              (identifier)))
+          (binding_pattern
+            name: (identifier)))
+        iterable: (identifier)
+        body: (block)))))

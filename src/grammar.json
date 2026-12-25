@@ -2726,8 +2726,30 @@
             "type": "SYMBOL",
             "name": "_type"
           }
+        },
+        {
+          "type": "FIELD",
+          "name": "type",
+          "content": {
+            "type": "ALIAS",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_inferred_type"
+            },
+            "named": true,
+            "value": "type_path"
+          }
         }
       ]
+    },
+    "_inferred_type": {
+      "type": "ALIAS",
+      "content": {
+        "type": "STRING",
+        "value": "_"
+      },
+      "named": true,
+      "value": "identifier"
     },
     "parenthesized_type": {
       "type": "SEQ",
@@ -6330,10 +6352,73 @@
           "name": "union_pattern"
         },
         {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_name_union_pattern"
+          },
+          "named": true,
+          "value": "union_pattern"
+        },
+        {
           "type": "SYMBOL",
           "name": "_pattern_atom"
         }
       ]
+    },
+    "_name_union_pattern": {
+      "type": "PREC_DYNAMIC",
+      "value": 1,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "REPEAT1",
+            "content": {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_name_type_pattern"
+                  },
+                  "named": true,
+                  "value": "type_pattern"
+                },
+                {
+                  "type": "STRING",
+                  "value": "|"
+                }
+              ]
+            }
+          },
+          {
+            "type": "SYMBOL",
+            "name": "binding_pattern"
+          },
+          {
+            "type": "REPEAT",
+            "content": {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "STRING",
+                  "value": "|"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "_pattern_atom"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "_name_type_pattern": {
+      "type": "SYMBOL",
+      "name": "type_path"
     },
     "union_pattern": {
       "type": "PREC_DYNAMIC",
@@ -8003,6 +8088,14 @@
     [
       "_type",
       "_expression"
+    ],
+    [
+      "wildcard_pattern",
+      "_inferred_type"
+    ],
+    [
+      "_type",
+      "_name_type_pattern"
     ]
   ],
   "precedences": [],

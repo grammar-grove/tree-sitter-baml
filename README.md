@@ -35,13 +35,14 @@ and a `-` glued to its operand starts a new expression there.
 
 ### Known limitations
 
-- Raw strings are limited to 8 `#` levels and backtick strings to 5 ticks: each level is its own set of tokens.
+- Raw strings are limited to 8 `#` levels, as in BAML's TextMate grammar, and backtick strings to 5 ticks: each level
+  is its own set of tokens.
 - A glued `-` after a line break also ends the expression inside `(..)` and `[..]`, where BAML reads a subtraction: the
   scanner cannot see which delimiters are open. Write `- x`.
-- A block comment that spans lines does not count as a line break.
-- An or-pattern with a binding after a bare name (`for (let x | let x in xs)`) is an error: the bare name reads as a
-  type, and `|` continues the type.
-- A constructor's `{` may sit on the next line, so `name` followed by a line with `{ other }` reads as a constructor.
+- For the same reason a `{` on the next line continues a constructor, so `name` followed by a line with `{ other }`
+  reads as one. BAML does so only inside delimiters.
+- A block comment that spans lines does not count as a line break: a scanner keeps state only with a token it emits, and
+  comments are not its tokens.
 
 Change `grammar.js` and add a case under `test/corpus/` for every fix. Never rewrite published history: downstream
 pins commits by SHA.

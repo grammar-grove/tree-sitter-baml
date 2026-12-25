@@ -401,3 +401,33 @@ class Tuples {
               (identifier)))
           (type_path
             (identifier)))))))
+
+================================================================================
+An inferred parameter of a function type
+================================================================================
+
+function f() {
+  let g: (_) -> int = h
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameter_list)
+    body: (function_body
+      (let_declaration
+        pattern: (chain_pattern
+          (type_pattern
+            (type_path
+              (identifier)))
+          (type_pattern
+            (function_type
+              parameters: (function_type_parameters
+                (function_type_parameter
+                  type: (type_path
+                    (identifier))))
+              return_type: (type_path
+                (identifier)))))
+        value: (identifier)))))
